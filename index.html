@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14362C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="원가계산기">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>아이밥플러스 원가·수익 계산기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F5;
+    --fill-strong: #E7EAEE;
+    --text: #111214;
+    --quiet: #5F656D;
+    --faint: #8E959E;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --brand: #198F6F;
+    --brand-soft: rgb(25 143 111 / .12);
+    --amber: #C97A16;
+    --amber-soft: rgb(201 122 22 / .12);
+    --red: #C83E3B;
+    --red-soft: rgb(200 62 59 / .12);
+    --blue: #2F6DB3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --fill-strong: rgb(255 255 255 / .12);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --brand: #38B591;
+      --brand-soft: rgb(56 181 145 / .16);
+      --amber: #E5A040;
+      --amber-soft: rgb(229 160 64 / .16);
+      --red: #EE6C68;
+      --red-soft: rgb(238 108 104 / .16);
+      --blue: #68A2E8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .sub {
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--fill);
+    padding: 4px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out, background 150ms ease-out;
+  }
+  .tab.active {
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+  }
+  .tab:active { transform: scale(.97); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 720px) {
+    .grid-2 { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+    min-width: 0;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .tag.ok { background: var(--brand-soft); color: var(--brand); }
+  .tag.warn { background: var(--amber-soft); color: var(--amber); }
+  .tag.bad { background: var(--red-soft); color: var(--red); }
+
+  /* Hero profit card */
+  .hero {
+    background: #14362C;
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .hero .label {
+    font-size: 13px;
+    color: rgb(255 255 255 / .76);
+    margin-bottom: 4px;
+  }
+  .hero .big {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .hero .big .unit {
+    font-size: 18px;
+    font-weight: 600;
+    color: rgb(255 255 255 / .76);
+    margin-left: 2px;
+  }
+  .hero .big.neg { color: #FF9A96; }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .hero-stat {
+    background: rgb(255 255 255 / .1);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .hero-stat .k {
+    font-size: 11px;
+    color: rgb(255 255 255 / .72);
+    margin-bottom: 3px;
+  }
+  .hero-stat .v {
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .bar-track {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgb(255 255 255 / .18);
+    margin-top: 14px;
+  }
+  .bar-seg { height: 100%; transition: width 200ms ease-out; }
+  .bar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: rgb(255 255 255 / .8);
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background 150ms ease-out;
+  }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .chip:active { transform: scale(.96); }
+
+  /* Inputs */
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+  }
+  .field-row + .field-row { margin-top: 6px; }
+  .field-label {
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+    min-width: 0;
+  }
+  .field-label small {
+    display: block;
+    font-size: 11px;
+    color: var(--quiet);
+  }
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 0 12px;
+    height: 44px;
+    width: 140px;
+    flex-shrink: 0;
+  }
+  .input-wrap:focus-within {
+    box-shadow: 0 0 0 2px var(--key);
+  }
+  .input-wrap input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    width: 100%;
+    text-align: right;
+    outline: none;
+  }
+  .input-wrap .unit {
+    font-size: 12px;
+    color: var(--quiet);
+    flex-shrink: 0;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 36px;
+    accent-color: var(--brand);
+    cursor: pointer;
+    margin: 4px 0 8px;
+  }
+  .sum-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--fill);
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  /* Scenario table */
+  .sc-table {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sc-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr 0.75fr;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 13px;
+  }
+  .sc-row.head {
+    background: transparent;
+    min-height: 28px;
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .sc-row.current {
+    background: var(--brand-soft);
+    font-weight: 700;
+  }
+  .sc-row .num { text-align: right; }
+  .pos { color: var(--brand); font-weight: 700; }
+  .neg { color: var(--red); font-weight: 700; }
+
+  /* Recipe tab */
+  .menu-card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .menu-title-input {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .menu-title-input:focus { box-shadow: 0 0 0 2px var(--key); outline: none; }
+  .menu-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .ing-item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .ing-top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .ing-name {
+    appearance: none;
+    border: 0;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 10px;
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+  }
+  .ing-cost {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ing-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .mini-field label {
+    display: block;
+    font-size: 10px;
+    color: var(--quiet);
+    margin-bottom: 3px;
+  }
+  .mini-field input {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 6px;
+    border-radius: 9px;
+    text-align: right;
+    min-height: 38px;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--fill);
+    color: var(--text);
+    transition: transform 120ms ease-out;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.primary {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .btn.danger {
+    background: var(--red-soft);
+    color: var(--red);
+  }
+  .btn.small {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  textarea.summary-box {
+    width: 100%;
+    min-height: 220px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 14px;
+    resize: vertical;
+  }
+  .note {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+    margin: 8px 2px 0;
+  }
+  .confirm-bar {
+    display: none;
+    gap: 8px;
+    align-items: center;
+    background: var(--red-soft);
+    color: var(--red);
+    padding: 10px 12px;
+    border-radius: 12px;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .confirm-bar.open { display: flex; flex-wrap: wrap; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>아이밥플러스 원가·수익 계산기</h1>
+      <div class="sub">2026년 12월 실제 세트 가격 반영 · 비용은 예시값(직접 수정)</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="profit" role="tab">월 수익</button>
+    <button class="tab" data-tab="roi" role="tab">투자 회수</button>
+    <button class="tab" data-tab="recipe" role="tab">메뉴 원가</button>
+    <button class="tab" data-tab="summary" role="tab">요약</button>
+  </nav>
+
+  <!-- TAB 1: 월 수익 시뮬레이터 -->
+  <section id="panel-profit" class="panel active">
+    <div class="grid grid-2">
+      <div class="grid">
+        <div class="hero">
+          <div class="label" id="heroLabel">예상 월 순수익 (월식 평균 · 회당 45세트)</div>
+          <div class="big" id="heroProfit">0<span class="unit">원</span></div>
+          <div id="heroTaxNote" style="font-size:12px;color:rgb(255 255 255 / .78);margin-top:6px"></div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="k">예상 월 매출</div>
+              <div class="v" id="heroRev">0원</div>
+            </div>
+            <div class="hero-stat">
+              <div class="k">순수익률</div>
+              <div class="v" id="heroMargin">0%</div>
+            </div>
+            <div class="hero-stat">
+              <div class="k">손익분기(BEP)</div>
+              <div class="v" id="heroBep">0세트/회</div>
+            </div>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-seg" id="segVar" style="background:#E5A040;width:50%"></div>
+            <div class="bar-seg" id="segFix" style="background:#68A2E8;width:30%"></div>
+            <div class="bar-seg" id="segNet" style="background:#38B591;width:20%"></div>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot" style="background:#E5A040"></i>변동비 <b id="legVar">0%</b></span>
+            <span><i class="dot" style="background:#68A2E8"></i>고정비 <b id="legFix">0%</b></span>
+            <span><i class="dot" style="background:#38B591"></i>순수익 <b id="legNet">0%</b></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>유형별 판매량 입력 <span class="tag ok">실제 가격</span></h2>
+          <div class="chips" id="priceModeChips" style="margin-bottom:10px" aria-label="판매 단가 기준"></div>
+
+          <div id="mixRows" class="grid" style="gap:8px"></div>
+
+          <div class="sum-line" style="margin-top:10px">
+            <span>회당 총 세트 · 평균 단가</span>
+            <span id="mixTotalLine">0세트 · 0원</span>
+          </div>
+
+          <div class="chips" id="qtyPresetChips" style="margin-top:10px">
+            <button class="chip" data-preset="45">45세트 비율</button>
+            <button class="chip" data-preset="70">70세트 목표</button>
+            <button class="chip" data-preset="100">100세트</button>
+            <button class="chip" data-preset="clear">0 초기화</button>
+          </div>
+
+          <div class="field-row" style="margin-top:12px">
+            <div class="field-label">월 발송 횟수<small>기본 월·목 주 2회 = 월 8회</small></div>
+            <div class="input-wrap">
+              <input type="number" id="daysInput" min="1" max="31" inputmode="numeric">
+              <span class="unit">회</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>회당 세트 수별 월 수익 비교</h2>
+          <div class="sc-table" id="scTable"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>1세트당 변동비 <span class="tag">예시값 · 수정 가능</span></h2>
+          <div class="field-row">
+            <div class="field-label">식재료비<small>고기·채소·누룩 조미료 등</small></div>
+            <div class="input-wrap"><input type="text" data-key="var:food" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">용기·보냉·포장재<small>반찬통·실링·보냉백·아이스팩</small></div>
+            <div class="input-wrap"><input type="text" data-key="var:pack" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">택배비 부담분<small>전국택배 발송 실비·차액</small></div>
+            <div class="input-wrap"><input type="text" data-key="var:parcel" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">퀵비 부담분<small>당일 퀵배송 실비·차액</small></div>
+            <div class="input-wrap"><input type="text" data-key="var:quick" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">기타·결제·로스<small>카드 수수료·재료 손실분</small></div>
+            <div class="input-wrap"><input type="text" data-key="var:etc" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="sum-line">
+            <span>1세트당 변동비 합계</span>
+            <span id="varSum">0원</span>
+          </div>
+          <div class="sum-line" style="margin-top:6px;background:var(--brand-soft);color:var(--brand)">
+            <span>1세트당 남는 금액 (공헌이익)</span>
+            <span id="unitMargin">0원</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>월 고정비 <span class="tag">예시값 · 수정 가능</span></h2>
+          <div class="field-row">
+            <div class="field-label">임대료·관리비<small>매장 월세 기준</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:rent" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">인건비<small>보조 인력·조리 인건비</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:labor" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">전기요금<small>냉장·냉동·조리 전기</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:elec" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">가스요금<small>조리 가스</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:gas" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">수도요금<small>세척·조리 수도</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:water" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">인터넷<small>매장 통신·와이파이</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:net" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">정수기<small>렌탈·관리비</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:purifier" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">캡스(보안)<small>CCTV·경비 월정액</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:caps" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">음식물처리기<small>렌탈·처리 비용</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:foodwaste" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">세스코(방역)<small>정기 위생·해충 관리</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:cesco" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">화재·배상책임보험<small>매장 화재·음식물 배상</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:ins" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">홍보·기타<small>광고·소모품·세무기장 등</small></div>
+            <div class="input-wrap"><input type="text" data-key="fix:mkt" inputmode="numeric"><span class="unit">원</span></div>
+          </div>
+          <div class="sum-line">
+            <span>월 고정비 합계</span>
+            <span id="fixSum">0원</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>세금 예비 적립 <span class="tag">선택</span></h2>
+          <div class="field-row">
+            <div class="field-label">월 순수익 대비 적립 비율<small>부가세·종소세 예비 몫</small></div>
+            <div class="input-wrap" style="width:110px"><input type="number" id="taxPctInput" min="0" max="50" step="1" inputmode="numeric"><span class="unit">%</span></div>
+          </div>
+          <div class="chips" id="taxPresetChips" style="margin-top:8px">
+            <button class="chip" data-tax="0">0% (미적용)</button>
+            <button class="chip" data-tax="5">5%</button>
+            <button class="chip" data-tax="10">10%</button>
+            <button class="chip" data-tax="15">15%</button>
+          </div>
+          <div class="sum-line">
+            <span>세금 적립액</span>
+            <span id="taxAmt">0원</span>
+          </div>
+          <div class="sum-line" style="margin-top:6px;background:var(--brand-soft);color:var(--brand)">
+            <span>적립 후 실수령 예상</span>
+            <span id="afterTaxSum">0원</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">세트 가격은 2026년 12월 가격표(가형·나형·다형·실속형) 그대로 들어 있고, 변동비·고정비는 처음 이해하시기 쉽게 넣은 예시값이에요. 실제 매장 숫자로 바꾸시면 바로 저장돼요.</p>
+  </section>
+
+  <!-- TAB 2: 초기 투자비 회수 기간 (ROI) -->
+  <section id="panel-roi" class="panel">
+    <div class="grid grid-2">
+      <div class="grid">
+        <div class="hero">
+          <div class="label" id="roiHeroLabel">예상 원금 회수 기간 (세금 적립 후 기준)</div>
+          <div class="big" id="roiMonths">0<span class="unit">개월</span></div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="k">회수 대상 투자금</div>
+              <div class="v" id="roiTargetSum">0원</div>
+            </div>
+            <div class="hero-stat">
+              <div class="k">월 실수령 수익</div>
+              <div class="v" id="roiMonthlyNet">0원</div>
+            </div>
+            <div class="hero-stat">
+              <div class="k">연 환산 수익률</div>
+              <div class="v" id="roiAnnualPct">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>세트 수별 원금 회수 기간 비교</h2>
+          <div class="sc-table" id="roiTable"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>초기 투자비 항목 <span class="tag">예시값 · 수정 가능</span></h2>
+        <div class="chips" id="depModeChips" style="margin-bottom:10px">
+          <button class="chip" data-depmode="excl">보증금 제외 (실제 소모비)</button>
+          <button class="chip" data-depmode="incl">보증금 포함 (총 투입금)</button>
+        </div>
+        <div class="field-row">
+          <div class="field-label">임대 보증금<small>계약 종료 시 반환되는 금액</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:deposit" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">인테리어·간판<small>시공·설비·사인물</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:interior" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">주방 설비·집기<small>냉장/냉동고·가스레인지·작업대</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:equip" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">초기 교육·전수비<small>레시피·운영 교육·매뉴얼</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:edu" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">초기 포장·원부재료<small>용기·보냉백·초도 식자재</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:initStock" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">기타 오픈 비용<small>인허가·홍보·예비비 등</small></div>
+          <div class="input-wrap"><input type="text" data-key="roi:etc" inputmode="numeric"><span class="unit">원</span></div>
+        </div>
+        <div class="sum-line">
+          <span>총 초기 투입금 (보증금 포함)</span>
+          <span id="roiTotalAll">0원</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">‘월 수익’ 탭에서 설정한 세트 구성·변동비·고정비·세금 예비 적립 후 수익을 자동으로 끌어와 계산합니다. 초기 투자비는 예시값입니다.</p>
+  </section>
+
+  <!-- TAB 3: 메뉴 원가표 -->
+  <section id="panel-recipe" class="panel">
+    <div id="recipeList"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="addMenuBtn" style="flex:1">+ 새 메뉴 추가</button>
+    </div>
+    <p class="note">계산식: 매입가 ÷ 매입량 × 사용량 ÷ (수율% / 100). 채소 손질 로스(예: 수율 80%)까지 반영한 실제 원가가 나와요. 초기 메뉴 3개는 예시값입니다.</p>
+  </section>
+
+  <!-- TAB 3: 요약 · 복사 -->
+  <section id="panel-summary" class="panel">
+    <div class="card">
+      <h2>예비 점주 상담용 요약</h2>
+      <textarea class="summary-box" id="summaryText" readonly></textarea>
+      <div class="btn-row">
+        <button class="btn primary" id="selectSummaryBtn" style="flex:1">요약 전체 선택 (길게 눌러 복사)</button>
+      </div>
+      <div class="note">커리큘럼이나 예비 점주님 상담 자료에 바로 붙여 넣어 쓰실 수 있어요.</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>데이터 관리</h2>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn danger" id="resetAskBtn">기본 예시값으로 되돌리기</button>
+      </div>
+      <div class="confirm-bar" id="resetConfirm">
+        <span>수정한 비용·메뉴 원가표를 처음 예시값으로 돌릴까요?</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn small" id="resetCancelBtn">취소</button>
+          <button class="btn small danger" id="resetYesBtn">되돌리기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const SETS = {
+    ga: { name: '가형', desc: 'A+B+C+D', once: 28000, p5: 150000, p10: 300000 },
+    na: { name: '나형', desc: 'A+B+C+D+E', once: 31000, p5: 165000, p10: 330000 },
+    da: { name: '다형', desc: 'A+B+C+D+E+F', once: 35000, p5: 185000, p10: 370000 },
+    ss: { name: '실속형', desc: 'B·C·D·F 1/2+A+E', once: 30000, p5: 160000, p10: 320000 }
+  };
+  const PRICE_MODES = {
+    sub: { name: '월식 평균(배송료 포함)', calc: s => Math.round(s.p5 / 5) },
+    once: { name: '1회 단가(배송료 별도)', calc: s => s.once }
+  };
+  const mixCss = `
+  .mix-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 10px 12px;
+    min-height: 54px;
+  }
+  .mix-info { min-width: 0; flex: 1; }
+  .mix-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .mix-sub { font-size: 11px; color: var(--quiet); margin-top: 2px; }
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .step-btn {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .step-btn:active { transform: scale(.94); }
+  .step-inp {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 48px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+  }
+  .step-inp:focus { box-shadow: 0 0 0 2px var(--key); }
+  `;
+  const styleEl = document.createElement('style');
+  styleEl.textContent = mixCss;
+  document.head.appendChild(styleEl);
+
+  const DEFAULTS = {
+    'cfg:priceMode': 'sub',
+    'cfg:qty_ga': '15',
+    'cfg:qty_na': '12',
+    'cfg:qty_da': '10',
+    'cfg:qty_ss': '8',
+    'cfg:days': '8',
+    'var:food': '11500',
+    'var:pack': '2200',
+    'var:parcel': '1000',
+    'var:quick': '1000',
+    'var:etc': '1000',
+    'fix:rent': '1500000',
+    'fix:labor': '2500000',
+    'fix:elec': '300000',
+    'fix:gas': '200000',
+    'fix:water': '100000',
+    'fix:net': '30000',
+    'fix:purifier': '35000',
+    'fix:caps': '70000',
+    'fix:foodwaste': '50000',
+    'fix:cesco': '40000',
+    'fix:ins': '50000',
+    'fix:mkt': '25000',
+    'cfg:taxPct': '10',
+    'cfg:roiDepMode': 'excl',
+    'roi:deposit': '15000000',
+    'roi:interior': '20000000',
+    'roi:equip': '15000000',
+    'roi:edu': '5000000',
+    'roi:initStock': '2000000',
+    'roi:etc': '3000000'
+  };
+  const DEFAULT_RECIPES = [
+    {
+      id: 'r1',
+      name: '한우무우곰국 (A · 350ml 예시)',
+      sale: 7500,
+      ings: [
+        { name: '한우 양지', price: 32000, buy: 1000, use: 45, yld: 85 },
+        { name: '무', price: 2500, buy: 1000, use: 80, yld: 80 },
+        { name: '누룩 조미료', price: 15000, buy: 500, use: 8, yld: 100 }
+      ]
+    },
+    {
+      id: 'r2',
+      name: '무수분수육+야채찜 (B · 250ml 예시)',
+      sale: 8500,
+      ings: [
+        { name: '돼지 앞다리/목살', price: 18000, buy: 1000, use: 110, yld: 80 },
+        { name: '양배추·당근·파', price: 4500, buy: 1000, use: 90, yld: 78 },
+        { name: '누룩 조미료', price: 15000, buy: 500, use: 6, yld: 100 }
+      ]
+    },
+    {
+      id: 'r3',
+      name: '누룩간장우엉채조림 (C · 250ml 예시)',
+      sale: 6000,
+      ings: [
+        { name: '우엉', price: 7000, buy: 1000, use: 90, yld: 75 },
+        { name: '누룩간장', price: 16000, buy: 500, use: 15, yld: 100 },
+        { name: '쌀조청·참기름', price: 12000, buy: 500, use: 10, yld: 100 }
+      ]
+    }
+  ];
+
+  function getVal(key) {
+    const v = localStorage.getItem(key);
+    return v === null ? DEFAULTS[key] : v;
+  }
+  function getNum(key) {
+    const n = Number(getVal(key));
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+  function setVal(key, val) {
+    localStorage.setItem(key, String(val));
+  }
+  function fmt(n) {
+    return Math.round(n).toLocaleString('ko-KR');
+  }
+  function fmtMan(n) {
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '-' : '';
+    if (abs >= 10000) return sign + (abs / 10000).toFixed(abs % 10000 === 0 ? 0 : 1) + '만';
+    return sign + fmt(abs);
+  }
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab');
+  const panels = {
+    profit: document.getElementById('panel-profit'),
+    roi: document.getElementById('panel-roi'),
+    recipe: document.getElementById('panel-recipe'),
+    summary: document.getElementById('panel-summary')
+  };
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      Object.values(panels).forEach(p => p.classList.remove('active'));
+      panels[t.dataset.tab].classList.add('active');
+      sessionStorage.setItem('activeTab', t.dataset.tab);
+      if (t.dataset.tab === 'summary') renderSummary();
+      if (t.dataset.tab === 'roi') renderRoi();
+    });
+  });
+
+  // Price mode chips & mixed set rows
+  const priceModeChips = document.getElementById('priceModeChips');
+  const mixRowsEl = document.getElementById('mixRows');
+  const daysInput = document.getElementById('daysInput');
+  const presetBtns = document.querySelectorAll('#qtyPresetChips .chip');
+
+  function getMix() {
+    const out = {};
+    Object.keys(SETS).forEach(id => {
+      out[id] = Math.max(0, Math.round(getNum('cfg:qty_' + id)));
+    });
+    return out;
+  }
+  function mixTotalQty(mix) {
+    return Object.values(mix).reduce((s, v) => s + v, 0);
+  }
+  function mixRevPerDay(mix, modeId) {
+    return Object.entries(SETS).reduce((s, [id, st]) => s + (mix[id] || 0) * PRICE_MODES[modeId].calc(st), 0);
+  }
+
+  function renderChoiceChips() {
+    const curMode = getVal('cfg:priceMode');
+    priceModeChips.innerHTML = '';
+    Object.entries(PRICE_MODES).forEach(([id, m]) => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (curMode === id ? ' active' : '');
+      b.textContent = m.name;
+      b.addEventListener('click', () => {
+        setVal('cfg:priceMode', id);
+        renderChoiceChips();
+        renderMixRows();
+        recalc();
+      });
+      priceModeChips.appendChild(b);
+    });
+  }
+
+  function renderMixRows() {
+    const curMode = getVal('cfg:priceMode');
+    const mix = getMix();
+    mixRowsEl.innerHTML = '';
+    Object.entries(SETS).forEach(([id, s]) => {
+      const unitP = PRICE_MODES[curMode].calc(s);
+      const q = mix[id];
+      const row = document.createElement('div');
+      row.className = 'mix-row';
+
+      const info = document.createElement('div');
+      info.className = 'mix-info';
+      const nm = document.createElement('div');
+      nm.className = 'mix-name';
+      nm.textContent = `${s.name} · ${fmt(unitP)}원`;
+      const sb = document.createElement('div');
+      sb.className = 'mix-sub';
+      sb.id = 'sub-' + id;
+      sb.textContent = `${s.desc} · 회당 ${fmt(q * unitP)}원`;
+      info.append(nm, sb);
+
+      const st = document.createElement('div');
+      st.className = 'stepper';
+      const minus = document.createElement('button');
+      minus.className = 'step-btn';
+      minus.textContent = '−';
+      minus.setAttribute('aria-label', s.name + ' 빼기');
+      const inp = document.createElement('input');
+      inp.className = 'step-inp';
+      inp.type = 'number';
+      inp.inputMode = 'numeric';
+      inp.min = '0';
+      inp.max = '500';
+      inp.value = q;
+      const plus = document.createElement('button');
+      plus.className = 'step-btn';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', s.name + ' 더하기');
+
+      function updateOne(nv) {
+        const clean = Math.max(0, Math.min(500, Math.round(Number(nv) || 0)));
+        setVal('cfg:qty_' + id, clean);
+        inp.value = clean;
+        sb.textContent = `${s.desc} · 회당 ${fmt(clean * unitP)}원`;
+        recalc();
+      }
+      minus.addEventListener('click', () => updateOne((Number(inp.value) || 0) - 1));
+      plus.addEventListener('click', () => updateOne((Number(inp.value) || 0) + 1));
+      inp.addEventListener('input', () => {
+        if (inp.value !== '') updateOne(inp.value);
+      });
+
+      st.append(minus, inp, plus);
+      row.append(info, st);
+      mixRowsEl.appendChild(row);
+    });
+  }
+
+  function syncQtyUI() {
+    daysInput.value = getNum('cfg:days') || 8;
+    renderMixRows();
+  }
+
+  function scaleMixTo(target) {
+    if (target === 0) {
+      Object.keys(SETS).forEach(id => setVal('cfg:qty_' + id, 0));
+      syncQtyUI();
+      recalc();
+      return;
+    }
+    const mix = getMix();
+    const curSum = mixTotalQty(mix);
+    const ids = Object.keys(SETS);
+    const base = curSum > 0 ? mix : { ga: 15, na: 12, da: 10, ss: 8 };
+    const baseSum = mixTotalQty(base) || 45;
+    let allocated = 0;
+    ids.forEach((id, i) => {
+      if (i === ids.length - 1) {
+        setVal('cfg:qty_' + id, Math.max(0, target - allocated));
+      } else {
+        const val = Math.round((base[id] / baseSum) * target);
+        allocated += val;
+        setVal('cfg:qty_' + id, val);
+      }
+    });
+    syncQtyUI();
+    recalc();
+  }
+
+  presetBtns.forEach(b => {
+    b.addEventListener('click', () => {
+      const p = b.dataset.preset;
+      if (p === 'clear') scaleMixTo(0);
+      else scaleMixTo(Number(p));
+    });
+  });
+  daysInput.addEventListener('input', () => {
+    if (daysInput.value !== '') {
+      setVal('cfg:days', Math.max(1, Math.min(31, Number(daysInput.value) || 1)));
+      recalc();
+    }
+  });
+
+  // Cost inputs (with live thousand-comma formatting)
+  function parseDigits(s) {
+    const d = String(s || '').replace(/[^\d]/g, '');
+    return d === '' ? 0 : Number(d);
+  }
+  const costInputs = document.querySelectorAll('input[data-key]');
+  function syncCostInputs() {
+    costInputs.forEach(inp => {
+      inp.value = fmt(getNum(inp.dataset.key));
+    });
+  }
+  costInputs.forEach(inp => {
+    inp.addEventListener('input', () => {
+      const digits = inp.value.replace(/[^\d]/g, '');
+      const num = digits === '' ? 0 : Number(digits);
+      inp.value = digits === '' ? '' : fmt(num);
+      setVal(inp.dataset.key, num);
+      recalc();
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.value === '') {
+        inp.value = '0';
+        setVal(inp.dataset.key, 0);
+        recalc();
+      }
+    });
+  });
+
+  // Tax reserve controls
+  const taxPctInput = document.getElementById('taxPctInput');
+  const taxPresetBtns = document.querySelectorAll('#taxPresetChips .chip');
+  function syncTaxUI() {
+    const t = getNum('cfg:taxPct');
+    taxPctInput.value = t;
+    taxPresetBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.tax) === t));
+  }
+  taxPctInput.addEventListener('input', () => {
+    if (taxPctInput.value !== '') {
+      const v = Math.max(0, Math.min(50, Number(taxPctInput.value) || 0));
+      setVal('cfg:taxPct', v);
+      taxPresetBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.tax) === v));
+      recalc();
+    }
+  });
+  taxPresetBtns.forEach(b => {
+    b.addEventListener('click', () => {
+      setVal('cfg:taxPct', b.dataset.tax);
+      syncTaxUI();
+      recalc();
+    });
+  });
+
+  // ROI deposit mode chips
+  const depModeBtns = document.querySelectorAll('#depModeChips .chip');
+  function syncDepModeUI() {
+    const cur = getVal('cfg:roiDepMode');
+    depModeBtns.forEach(b => b.classList.toggle('active', b.dataset.depmode === cur));
+  }
+  depModeBtns.forEach(b => {
+    b.addEventListener('click', () => {
+      setVal('cfg:roiDepMode', b.dataset.depmode);
+      syncDepModeUI();
+      renderRoi();
+    });
+  });
+
+  function calcMetrics(qtyOverride) {
+    const modeId = getVal('cfg:priceMode');
+    const mix = getMix();
+    const curQty = mixTotalQty(mix);
+    const curRevPerDay = mixRevPerDay(mix, modeId);
+    const avgPrice = curQty > 0 ? curRevPerDay / curQty : PRICE_MODES[modeId].calc(SETS.ga);
+    const qty = qtyOverride !== undefined ? qtyOverride : curQty;
+    const days = getNum('cfg:days') || 8;
+    const varUnit = getNum('var:food') + getNum('var:pack') + getNum('var:parcel') + getNum('var:quick') + getNum('var:etc');
+    const fixTotal = getNum('fix:rent') + getNum('fix:labor') + getNum('fix:elec') + getNum('fix:gas') + getNum('fix:water') + getNum('fix:net') + getNum('fix:purifier') + getNum('fix:caps') + getNum('fix:foodwaste') + getNum('fix:cesco') + getNum('fix:ins') + getNum('fix:mkt');
+    const unitMargin = avgPrice - varUnit;
+    const totalSets = qty * days;
+    const rev = qtyOverride !== undefined ? avgPrice * totalSets : curRevPerDay * days;
+    const varTotal = varUnit * totalSets;
+    const net = rev - varTotal - fixTotal;
+    const taxPct = getNum('cfg:taxPct');
+    const taxReserve = net > 0 ? Math.round(net * (taxPct / 100)) : 0;
+    const afterTax = net - taxReserve;
+    const marginPct = rev > 0 ? (net / rev) * 100 : 0;
+    const bepSetsPerDay = unitMargin > 0 ? Math.ceil(fixTotal / unitMargin / days) : null;
+    return { mix, modeId, price: avgPrice, qty, days, totalSets, varUnit, varTotal, fixTotal, unitMargin, rev, net, taxPct, taxReserve, afterTax, marginPct, bepSetsPerDay };
+  }
+
+  function renderRoi() {
+    const dep = getNum('roi:deposit');
+    const nonDep = getNum('roi:interior') + getNum('roi:equip') + getNum('roi:edu') + getNum('roi:initStock') + getNum('roi:etc');
+    const totalAll = dep + nonDep;
+    const incl = getVal('cfg:roiDepMode') === 'incl';
+    const target = incl ? totalAll : nonDep;
+    const m = calcMetrics();
+    const monthly = m.afterTax;
+    const months = monthly > 0 ? target / monthly : null;
+    const annualPct = target > 0 ? ((monthly * 12) / target) * 100 : 0;
+
+    document.getElementById('roiHeroLabel').textContent =
+      `예상 원금 회수 기간 (${incl ? '보증금 포함' : '보증금 제외'} · 세금 ${m.taxPct}% 적립 후)`;
+    const rm = document.getElementById('roiMonths');
+    rm.className = 'big' + (months === null ? ' neg' : '');
+    rm.innerHTML = months === null ? '회수 불가' : `${months.toFixed(1)}<span class="unit">개월</span>`;
+    document.getElementById('roiTargetSum').textContent = fmtMan(target) + '원';
+    document.getElementById('roiMonthlyNet').textContent = fmtMan(monthly) + '원';
+    document.getElementById('roiAnnualPct').textContent = (monthly > 0 ? annualPct.toFixed(0) : '0') + '%';
+    document.getElementById('roiTotalAll').textContent = fmt(totalAll) + '원';
+
+    const roiTable = document.getElementById('roiTable');
+    const scenarios = [30, 45, 70, 100];
+    if (m.qty > 0 && !scenarios.includes(m.qty)) scenarios.push(m.qty);
+    scenarios.sort((a, b) => a - b);
+    let html = `<div class="sc-row head"><div>회당 총 세트</div><div class="num">월 실수령</div><div class="num">회수 기간</div><div class="num">연 수익률</div></div>`;
+    scenarios.forEach(q => {
+      const x = calcMetrics(q);
+      const isCur = q === m.qty;
+      const mo = x.afterTax > 0 ? target / x.afterTax : null;
+      const ap = target > 0 ? ((x.afterTax * 12) / target) * 100 : 0;
+      html += `<div class="sc-row ${isCur ? 'current' : ''}">
+        <div>${q}세트${q === 45 ? ' (현재)' : q === 70 ? ' (목표)' : ''}</div>
+        <div class="num ${x.afterTax >= 0 ? 'pos' : 'neg'}">${fmtMan(x.afterTax)}원</div>
+        <div class="num">${mo === null ? '불가' : mo.toFixed(1) + '개월'}</div>
+        <div class="num">${x.afterTax > 0 ? ap.toFixed(0) + '%' : '-'}</div>
+      </div>`;
+    });
+    roiTable.innerHTML = html;
+  }
+
+  function recalc() {
+    const m = calcMetrics();
+    document.getElementById('heroLabel').textContent =
+      `예상 월 순수익 (${PRICE_MODES[m.modeId].name.split('(')[0]} · 회당 총 ${m.qty}세트)`;
+    document.getElementById('mixTotalLine').textContent = `${m.qty}세트 · 평균 ${fmt(m.price)}원`;
+    const hp = document.getElementById('heroProfit');
+    hp.className = 'big' + (m.net < 0 ? ' neg' : '');
+    hp.innerHTML = `${fmt(m.net)}<span class="unit">원</span>`;
+    document.getElementById('heroTaxNote').textContent =
+      m.taxPct > 0 && m.net > 0
+        ? `세금 예비 ${m.taxPct}% (${fmt(m.taxReserve)}원) 적립 후 실수령 약 ${fmt(m.afterTax)}원`
+        : '';
+    document.getElementById('taxAmt').textContent = fmt(m.taxReserve) + '원';
+    const ats = document.getElementById('afterTaxSum');
+    ats.textContent = fmt(m.afterTax) + '원';
+    ats.style.color = m.afterTax >= 0 ? 'var(--brand)' : 'var(--red)';
+    document.getElementById('heroRev').textContent = fmtMan(m.rev) + '원';
+    document.getElementById('heroMargin').textContent = m.marginPct.toFixed(1) + '%';
+    document.getElementById('heroBep').textContent =
+      m.bepSetsPerDay === null ? '계산 불가' : `${m.bepSetsPerDay}세트/회`;
+
+    document.getElementById('varSum').textContent = fmt(m.varUnit) + '원';
+    const um = document.getElementById('unitMargin');
+    um.textContent = fmt(m.unitMargin) + '원';
+    um.style.color = m.unitMargin >= 0 ? 'var(--brand)' : 'var(--red)';
+    document.getElementById('fixSum').textContent = fmt(m.fixTotal) + '원';
+
+    // Stacked bar
+    const base = Math.max(m.rev, m.varTotal + m.fixTotal, 1);
+    const pVar = Math.max(0, (m.varTotal / base) * 100);
+    const pFix = Math.max(0, (m.fixTotal / base) * 100);
+    const pNet = Math.max(0, (Math.max(0, m.net) / base) * 100);
+    document.getElementById('segVar').style.width = pVar + '%';
+    document.getElementById('segFix').style.width = pFix + '%';
+    document.getElementById('segNet').style.width = pNet + '%';
+    document.getElementById('legVar').textContent = (m.rev > 0 ? (m.varTotal / m.rev * 100).toFixed(0) : 0) + '%';
+    document.getElementById('legFix').textContent = (m.rev > 0 ? (m.fixTotal / m.rev * 100).toFixed(0) : 0) + '%';
+    document.getElementById('legNet').textContent = m.marginPct.toFixed(0) + '%';
+
+    // Scenario table
+    const scTable = document.getElementById('scTable');
+    const scenarios = [30, 45, 70, 100];
+    if (m.qty > 0 && !scenarios.includes(m.qty)) scenarios.push(m.qty);
+    scenarios.sort((a, b) => a - b);
+    let html = `<div class="sc-row head"><div>회당 총 세트</div><div class="num">월 매출</div><div class="num">예상 순수익</div><div class="num">수익률</div></div>`;
+    scenarios.forEach(q => {
+      const x = calcMetrics(q);
+      const isCur = q === m.qty;
+      const cls = x.net >= 0 ? 'pos' : 'neg';
+      html += `<div class="sc-row ${isCur ? 'current' : ''}" data-pick="${q}" style="cursor:pointer">
+        <div>${q}세트${q === 45 ? ' (현재)' : q === 70 ? ' (목표)' : ''}</div>
+        <div class="num">${fmtMan(x.rev)}원</div>
+        <div class="num ${cls}">${fmtMan(x.net)}원</div>
+        <div class="num">${x.marginPct.toFixed(1)}%</div>
+      </div>`;
+    });
+    scTable.innerHTML = html;
+    scTable.querySelectorAll('[data-pick]').forEach(row => {
+      row.addEventListener('click', () => {
+        scaleMixTo(Number(row.dataset.pick));
+      });
+    });
+
+    if (panels.roi.classList.contains('active')) renderRoi();
+    if (panels.summary.classList.contains('active')) renderSummary();
+  }
+
+  // Recipes (individual key per recipe: rec:<id>)
+  function loadRecipes() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('rec:')) keys.push(k);
+    }
+    if (keys.length === 0) {
+      return JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+    }
+    keys.sort();
+    const out = [];
+    keys.forEach(k => {
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (obj && obj.id) out.push(obj);
+      } catch (e) {}
+    });
+    return out.length ? out : JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+  }
+  function saveRecipe(r) {
+    localStorage.setItem('rec:' + r.id, JSON.stringify(r));
+  }
+  function ingCost(ing) {
+    if (!ing.buy || !ing.yld) return 0;
+    return (Number(ing.price) / Number(ing.buy)) * Number(ing.use) / (Number(ing.yld) / 100);
+  }
+  function menuTotal(r) {
+    return (r.ings || []).reduce((s, ing) => s + ingCost(ing), 0);
+  }
+
+  const recipeListEl = document.getElementById('recipeList');
+  let recipes = loadRecipes();
+
+  function renderRecipes() {
+    recipeListEl.innerHTML = '';
+    recipes.forEach((r, ri) => {
+      const tot = menuTotal(r);
+      const ratio = r.sale > 0 ? (tot / r.sale) * 100 : 0;
+      const tagCls = ratio <= 35 ? 'ok' : ratio <= 45 ? 'warn' : 'bad';
+      const card = document.createElement('div');
+      card.className = 'menu-card';
+
+      const head = document.createElement('div');
+      head.className = 'menu-head';
+      const nameInp = document.createElement('input');
+      nameInp.className = 'menu-title-input';
+      nameInp.value = r.name;
+      nameInp.placeholder = '메뉴 이름';
+      nameInp.addEventListener('input', () => {
+        r.name = nameInp.value;
+        saveRecipe(r);
+      });
+      const delMenuBtn = document.createElement('button');
+      delMenuBtn.className = 'btn small danger';
+      delMenuBtn.textContent = '삭제';
+      delMenuBtn.addEventListener('click', () => {
+        localStorage.removeItem('rec:' + r.id);
+        recipes.splice(ri, 1);
+        renderRecipes();
+      });
+      head.append(nameInp, delMenuBtn);
+      card.appendChild(head);
+
+      const meta = document.createElement('div');
+      meta.className = 'menu-meta';
+      meta.innerHTML = `<span class="tag ${tagCls}">원가 ${fmt(tot)}원 · 원가율 ${ratio.toFixed(1)}%</span>`;
+      const saleWrap = document.createElement('div');
+      saleWrap.className = 'input-wrap';
+      saleWrap.style.width = '140px';
+      saleWrap.style.height = '38px';
+      const saleInp = document.createElement('input');
+      saleInp.type = 'text';
+      saleInp.inputMode = 'numeric';
+      saleInp.value = fmt(r.sale);
+      saleInp.addEventListener('input', () => {
+        const digits = saleInp.value.replace(/[^\d]/g, '');
+        const num = digits === '' ? 0 : Number(digits);
+        saleInp.value = digits === '' ? '' : fmt(num);
+        r.sale = num;
+        saveRecipe(r);
+        updateMenuBadge(card, r);
+      });
+      const saleUnit = document.createElement('span');
+      saleUnit.className = 'unit';
+      saleUnit.textContent = '판매가';
+      saleWrap.append(saleInp, saleUnit);
+      meta.appendChild(saleWrap);
+      card.appendChild(meta);
+
+      r.ings.forEach((ing, ii) => {
+        const box = document.createElement('div');
+        box.className = 'ing-item';
+        const top = document.createElement('div');
+        top.className = 'ing-top';
+        const iname = document.createElement('input');
+        iname.className = 'ing-name';
+        iname.value = ing.name;
+        iname.placeholder = '재료명';
+        iname.addEventListener('input', () => { ing.name = iname.value; saveRecipe(r); });
+        const icost = document.createElement('span');
+        icost.className = 'ing-cost';
+        icost.textContent = fmt(ingCost(ing)) + '원';
+        const idel = document.createElement('button');
+        idel.className = 'btn small';
+        idel.textContent = '×';
+        idel.style.minHeight = '34px';
+        idel.style.padding = '0 9px';
+        idel.addEventListener('click', () => {
+          r.ings.splice(ii, 1);
+          saveRecipe(r);
+          renderRecipes();
+        });
+        top.append(iname, icost, idel);
+        box.appendChild(top);
+
+        const g = document.createElement('div');
+        g.className = 'ing-grid';
+        const cols = [
+          ['매입가(원)', 'price', ing.price],
+          ['매입량(g)', 'buy', ing.buy],
+          ['사용량(g)', 'use', ing.use],
+          ['수율(%)', 'yld', ing.yld]
+        ];
+        cols.forEach(([label, field, val]) => {
+          const f = document.createElement('div');
+          f.className = 'mini-field';
+          const lb = document.createElement('label');
+          lb.textContent = label;
+          const ip = document.createElement('input');
+          if (field === 'price' || field === 'buy' || field === 'use') {
+            ip.type = 'text';
+            ip.inputMode = 'numeric';
+            ip.value = fmt(val);
+            ip.addEventListener('input', () => {
+              const digits = ip.value.replace(/[^\d]/g, '');
+              const num = digits === '' ? 0 : Number(digits);
+              ip.value = digits === '' ? '' : fmt(num);
+              ing[field] = num;
+              icost.textContent = fmt(ingCost(ing)) + '원';
+              saveRecipe(r);
+              updateMenuBadge(card, r);
+            });
+          } else {
+            ip.type = 'number';
+            ip.inputMode = 'numeric';
+            ip.value = val;
+            ip.addEventListener('input', () => {
+              ing[field] = Number(ip.value) || 0;
+              icost.textContent = fmt(ingCost(ing)) + '원';
+              saveRecipe(r);
+              updateMenuBadge(card, r);
+            });
+          }
+          f.append(lb, ip);
+          g.appendChild(f);
+        });
+        box.appendChild(g);
+        card.appendChild(box);
+      });
+
+      const addIngBtn = document.createElement('button');
+      addIngBtn.className = 'btn small';
+      addIngBtn.textContent = '+ 재료 추가';
+      addIngBtn.style.width = '100%';
+      addIngBtn.style.marginTop = '4px';
+      addIngBtn.addEventListener('click', () => {
+        r.ings.push({ name: '새 재료', price: 0, buy: 1000, use: 100, yld: 100 });
+        saveRecipe(r);
+        renderRecipes();
+      });
+      card.appendChild(addIngBtn);
+      recipeListEl.appendChild(card);
+    });
+  }
+
+  function updateMenuBadge(card, r) {
+    const tag = card.querySelector('.tag');
+    if (!tag) return;
+    const tot = menuTotal(r);
+    const ratio = r.sale > 0 ? (tot / r.sale) * 100 : 0;
+    tag.className = 'tag ' + (ratio <= 35 ? 'ok' : ratio <= 45 ? 'warn' : 'bad');
+    tag.textContent = `원가 ${fmt(tot)}원 · 원가율 ${ratio.toFixed(1)}%`;
+  }
+
+  document.getElementById('addMenuBtn').addEventListener('click', () => {
+    const id = 'r' + Date.now();
+    const nr = {
+      id,
+      name: '새 메뉴',
+      sale: 7000,
+      ings: [{ name: '주재료', price: 10000, buy: 1000, use: 100, yld: 85 }]
+    };
+    recipes.push(nr);
+    saveRecipe(nr);
+    renderRecipes();
+  });
+
+  // Summary
+  const summaryText = document.getElementById('summaryText');
+  function renderSummary() {
+    const m = calcMetrics();
+    const mixDetail = Object.entries(SETS).map(([id, st]) => `${st.name} ${m.mix[id]}`).join(' · ');
+    const s = [
+      `[아이밥플러스 예상 수익 시뮬레이션]`,
+      `• 단가 기준: ${PRICE_MODES[m.modeId].name} (평균 ${fmt(m.price)}원/세트)`,
+      `• 회당 세트 구성: ${mixDetail} (합계 ${m.qty}세트)`,
+      `• 월 판매 규모: 회당 ${m.qty}세트 × 월 ${m.days}회 = 총 ${m.totalSets}세트`,
+      `• 예상 월 매출: ${fmt(m.rev)}원`,
+      ``,
+      `[1세트당 변동비] ${fmt(m.varUnit)}원`,
+      `• 식재료 ${fmt(getNum('var:food'))}원 / 포장·보냉 ${fmt(getNum('var:pack'))}원 / 택배 ${fmt(getNum('var:parcel'))}원 / 퀵 ${fmt(getNum('var:quick'))}원 / 기타 ${fmt(getNum('var:etc'))}원`,
+      `• 1세트당 평균 공헌이익: ${fmt(m.unitMargin)}원`,
+      ``,
+      `[월 고정비] ${fmt(m.fixTotal)}원`,
+      `• 임대료 ${fmt(getNum('fix:rent'))}원 / 인건비 ${fmt(getNum('fix:labor'))}원`,
+      `• 전기 ${fmt(getNum('fix:elec'))}원 / 가스 ${fmt(getNum('fix:gas'))}원 / 수도 ${fmt(getNum('fix:water'))}원`,
+      `• 인터넷 ${fmt(getNum('fix:net'))}원 / 정수기 ${fmt(getNum('fix:purifier'))}원 / 캡스 ${fmt(getNum('fix:caps'))}원 / 음식물처리기 ${fmt(getNum('fix:foodwaste'))}원 / 세스코 ${fmt(getNum('fix:cesco'))}원 / 화재·배상보험 ${fmt(getNum('fix:ins'))}원 / 홍보·기타 ${fmt(getNum('fix:mkt'))}원`,
+      ``,
+      `[예상 결과]`,
+      `• 예상 월 순수익(세전): ${fmt(m.net)}원 (수익률 ${m.marginPct.toFixed(1)}%)`,
+      `• 세금 예비 적립(${m.taxPct}%): ${fmt(m.taxReserve)}원 → 실수령 약 ${fmt(m.afterTax)}원`,
+      `• 손익분기점(BEP): ${m.bepSetsPerDay === null ? '계산 불가' : `회당 ${m.bepSetsPerDay}세트`}`,
+      ``,
+      `[초기 투자비 회수]`,
+      `• 보증금 제외: ${fmt(getNum('roi:interior') + getNum('roi:equip') + getNum('roi:edu') + getNum('roi:initStock') + getNum('roi:etc'))}원 / 보증금 포함: ${fmt(getNum('roi:deposit') + getNum('roi:interior') + getNum('roi:equip') + getNum('roi:edu') + getNum('roi:initStock') + getNum('roi:etc'))}원`,
+      ``,
+      `* 세트 단가는 2026년 12월 기준이며, 변동비·고정비는 매장 여건에 따라 달라집니다.`
+    ];
+    summaryText.value = s.join('\n');
+  }
+  document.getElementById('selectSummaryBtn').addEventListener('click', () => {
+    summaryText.focus();
+    summaryText.select();
+  });
+
+  // Reset inline confirmation
+  const resetConfirm = document.getElementById('resetConfirm');
+  document.getElementById('resetAskBtn').addEventListener('click', () => resetConfirm.classList.add('open'));
+  document.getElementById('resetCancelBtn').addEventListener('click', () => resetConfirm.classList.remove('open'));
+  document.getElementById('resetYesBtn').addEventListener('click', () => {
+    Object.keys(DEFAULTS).forEach(k => localStorage.removeItem(k));
+    const rm = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('rec:')) rm.push(k);
+    }
+    rm.forEach(k => localStorage.removeItem(k));
+    recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+    resetConfirm.classList.remove('open');
+    renderChoiceChips();
+    syncQtyUI();
+    syncCostInputs();
+    syncTaxUI();
+    syncDepModeUI();
+    recalc();
+    renderRoi();
+    renderRecipes();
+  });
+
+  // Init
+  renderChoiceChips();
+  syncQtyUI();
+  syncCostInputs();
+  syncTaxUI();
+  syncDepModeUI();
+  recalc();
+  renderRoi();
+  renderRecipes();
+
+  const savedTab = sessionStorage.getItem('activeTab');
+  if (savedTab && panels[savedTab]) {
+    tabs.forEach(x => x.classList.toggle('active', x.dataset.tab === savedTab));
+    Object.entries(panels).forEach(([k, p]) => p.classList.toggle('active', k === savedTab));
+    if (savedTab === 'summary') renderSummary();
+    if (savedTab === 'roi') renderRoi();
+  }
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
